@@ -66,26 +66,27 @@ open class CustomRegionBasedStorage internal constructor(
             NbtIo.readCompound(dataInputStream)
         }
 
-    fun getBlockEntities(chunkPos: ChunkPos): List<BlockEntity> =
-        getNbtAt(chunkPos)
-            ?.getList("block_entities")
-            ?.orElse(null)
-            ?.filterIsInstance<NbtCompound>()
-            ?.mapNotNull { compoundTag ->
-                val blockPos = BlockPos(compoundTag.getInt("x"), compoundTag.getInt("y"), compoundTag.getInt("z"))
-                val blockStateIdentifier = Identifier.of(compoundTag.getString("id"))
-                val world = mc.world ?: return@mapNotNull null
-
-                runCatching {
-                    val block = Registries.BLOCK.get(blockStateIdentifier)
-                    Registries.BLOCK_ENTITY_TYPE
-                        .getOptionalValue(blockStateIdentifier)
-                        .orElse(null)
-                        ?.instantiate(blockPos, block.defaultState)?.apply {
-                            read(compoundTag, world.registryManager)
-                        }
-                }.getOrNull()
-            } ?: emptyList()
+    fun getBlockEntities(chunkPos: ChunkPos): List<BlockEntity> {
+        val nbt = getNbtAt(chunkPos) ?: return emptyList()
+        val list = nbt.getList("block_entities").orElse(null) ?: return emptyList()
+        val world = mc.world ?: return emptyList()
+        val result = mutableListOf<BlockEntity>()
+        for (i in 0 until list.size) {
+            val element = list.get(i)
+            val compoundTag = (element as? NbtCompound) ?: continue
+            val blockPos = BlockPos(
+                compoundTag.getInt("x").orElse(0),
+                compoundTag.getInt("y").orElse(0),
+                compoundTag.getInt("z").orElse(0)
+            )
+            val blockEntityId = Identifier.of(compoundTag.getString("id").orElse(""))
+            runCatching {
+                val block = Registries.BLOCK.get(blockEntityId)
+                BlockEntity.createFromNbt(blockPos, block.defaultState, compoundTag, world.registryManager)
+            }.getOrNull()?.let { result.add(it) }
+        }
+        return result
+    }
 
     @Throws(IOException::class)
     override fun close() {
