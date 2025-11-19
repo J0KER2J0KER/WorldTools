@@ -28,13 +28,18 @@ object WorldTools {
     val CREDIT_MESSAGE_MD = "This file was created by [$MOD_NAME $VERSION]($URL)"
     val LOG: Logger = LogManager.getLogger()
     var CAPTURE_KEY = KeyBinding(
-        "$MOD_ID.key.toggle_capture", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F12,
-        "$MOD_ID.key.categories"
+        "$MOD_ID.key.toggle_capture",
+        InputUtil.Type.KEYSYM,
+        GLFW.GLFW_KEY_F12,
+        KeyBinding.Category.MISC
     )
     var CONFIG_KEY = KeyBinding(
-        "$MOD_ID.key.open_config", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F10,
-        "$MOD_ID.key.categories"
+        "$MOD_ID.key.open_config",
+        InputUtil.Type.KEYSYM,
+        GLFW.GLFW_KEY_F10,
+        KeyBinding.Category.MISC
     )
+
 
     val mc: MinecraftClient = MinecraftClient.getInstance()
     lateinit var config: WorldToolsConfig; private set

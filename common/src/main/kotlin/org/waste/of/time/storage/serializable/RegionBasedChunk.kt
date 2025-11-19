@@ -1,5 +1,6 @@
 package org.waste.of.time.storage.serializable
 
+import com.mojang.serialization.Codec
 import net.minecraft.SharedConstants
 import net.minecraft.block.Block
 import net.minecraft.block.BlockState
@@ -18,10 +19,12 @@ import net.minecraft.util.math.ChunkSectionPos
 import net.minecraft.world.LightType
 import net.minecraft.world.biome.BiomeKeys
 import net.minecraft.world.chunk.BelowZeroRetrogen
+import net.minecraft.world.chunk.PaletteProvider
 import net.minecraft.world.chunk.PalettedContainer
 import net.minecraft.world.chunk.SerializedChunk
 import net.minecraft.world.chunk.WorldChunk
 import net.minecraft.world.gen.chunk.BlendingData
+import net.minecraft.world.gen.stateprovider.BlockStateProvider
 import net.minecraft.world.level.storage.LevelStorage
 import org.waste.of.time.WorldTools.LOG
 import org.waste.of.time.WorldTools.TIMESTAMP_KEY
@@ -66,10 +69,11 @@ open class RegionBasedChunk(
             dimension
         )
 
-    private val stateIdContainer = PalettedContainer.createPalettedContainerCodec(
-        Block.STATE_IDS,
+    val blockRegistry = chunk.world.registryManager.getOptional(RegistryKeys.BLOCK).orElse(null)
+
+    val stateIdContainer = PalettedContainer.createPalettedContainerCodec(
         BlockState.CODEC,
-        PalettedContainer.PaletteProvider.BLOCK_STATE,
+        PaletteProvider.forBlockStates(blockRegistry.indexedEntries) as PaletteProvider<BlockState?>?,
         Blocks.AIR.defaultState
     )
 
@@ -159,9 +163,8 @@ open class RegionBasedChunk(
         val biomeRegistry = chunk.world.registryManager.getOptional(RegistryKeys.BIOME).orElse(null) ?: return@apply
         val defaultValue = biomeRegistry.getOptional(BiomeKeys.PLAINS).orElse(null) ?: return@apply
         val biomeCodec = PalettedContainer.createReadableContainerCodec(
-            biomeRegistry.indexedEntries,
             biomeRegistry.entryCodec,
-            PalettedContainer.PaletteProvider.BIOME,
+            PaletteProvider.forBiomes(biomeRegistry.indexedEntries),
             defaultValue
         )
         val lightingProvider = chunk.world.chunkManager.lightingProvider

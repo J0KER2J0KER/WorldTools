@@ -128,7 +128,17 @@ object Events {
             .forEach { render(it.value.pos.vec, cameraX, cameraY, cameraZ, matrices, vertexConsumer, Color(config.render.fromCacheLoadedContainerColor)) }
 
         HotCache.unscannedEntities
-            .forEach { render(it.entity.pos.add(-.5, .0, -.5), cameraX, cameraY, cameraZ, matrices, vertexConsumer, Color(config.render.unscannedEntityColor)) }
+            .forEach { val x = it.entity.x
+                val y = it.entity.y
+                val z = it.entity.z
+
+                render(
+                    Vec3d(x - 0.5, y, z - 0.5),
+                    cameraX, cameraY, cameraZ,
+                    matrices, vertexConsumer,
+                    Color(config.render.unscannedEntityColor)
+                )
+            }
     }
 
     private val BlockPos.vec get() = Vec3d(x.toDouble(), y.toDouble(), z.toDouble())
@@ -201,7 +211,9 @@ object Events {
             //  need to find a reliable way to determine it
             //  if chunk is loaded, remove the entity? -> doesn't seem to work because server will remove entity before chunk is unloaded
             mc.player?.let { player ->
-                if (entity.pos.manhattanDistance2d(player.pos) < 32) { // todo: configurable distance, this should be small enough to be safe for most cases
+                val dx = entity.x - player.x
+                val dz = entity.z - player.z
+                if (kotlin.math.abs(dx) + kotlin.math.abs(dz) < 32) { // manhattan distance 2D
                     val cacheable = EntityCacheable(entity)
                     HotCache.entities[entity.chunkPos]?.remove(cacheable)
                 }

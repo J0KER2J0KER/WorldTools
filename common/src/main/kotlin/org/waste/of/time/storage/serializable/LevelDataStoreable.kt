@@ -96,37 +96,38 @@ class LevelDataStoreable : Storeable() {
             it.profile.id == player.uuid
         }?.let {
             putInt("GameType", it.gameMode.index)
-        } ?: putInt("GameType", player.server?.defaultGameMode?.index ?: 0)
+        } ?: putInt("GameType", mc.interactionManager?.currentGameMode?.ordinal ?: 0)
 
-        putInt("SpawnX", player.world.levelProperties.spawnPos.x)
-        putInt("SpawnY", player.world.levelProperties.spawnPos.y)
-        putInt("SpawnZ", player.world.levelProperties.spawnPos.z)
-        putFloat("SpawnAngle", player.world.levelProperties.spawnAngle)
-        putLong("Time", player.world.time)
-        putLong("DayTime", player.world.timeOfDay)
+        putInt("SpawnX", player.entityWorld.spawnPoint.pos.x)
+        putInt("SpawnY", player.entityWorld.spawnPoint.pos.y)
+        putInt("SpawnZ", player.entityWorld.spawnPoint.pos.z)
+        putFloat("SpawnPitch", player.entityWorld.spawnPoint.pitch)
+        putFloat("SpawnYaw", player.entityWorld.spawnPoint.yaw)
+        putLong("Time", player.entityWorld.time)
+        putLong("DayTime", player.entityWorld.timeOfDay)
         putLong("LastPlayed", System.currentTimeMillis())
         putString("LevelName", currentLevelName)
         putInt("version", 19133)
         putInt("clearWeatherTime", 0) // not sure
         putInt("rainTime", 0) // not sure
-        putBoolean("raining", player.world.isRaining)
-        putBoolean("thundering", player.world.isThundering)
-        putBoolean("hardcore", player.server?.isHardcore ?: false)
+        putBoolean("raining", player.entityWorld.isRaining)
+        putBoolean("thundering", player.entityWorld.isThundering)
+        putBoolean("hardcore", player.entityWorld?.server?.isHardcore ?: false)
         putInt("thunderTime", 0) // not sure
         putBoolean("allowCommands", true) // not sure
         putBoolean("initialized", true) // not sure
 
         // WorldBorder serialization name changed across versions; write directly to a tag and merge
-        val borderNbt = player.world.worldBorder.write()
+        /*val borderNbt = player.world.worldBorder.write()
         when (borderNbt) {
             is NbtCompound -> this.put("Border", borderNbt)
-        }
+        }*/
 
-        putByte("Difficulty", player.world.levelProperties.difficulty.id.toByte())
+        putByte("Difficulty", player.entityWorld.levelProperties.difficulty.id.toByte())
         putBoolean("DifficultyLocked", false) // not sure
 
         // GameRules
-        val rules = player.world?.server?.gameRules?.genGameRules() ?: NbtCompound()
+        val rules = player.entityWorld?.server?.gameRules?.genGameRules() ?: NbtCompound()
         put("GameRules", rules)
 
         // Minimal Player tag to spawn near captured area
@@ -141,7 +142,7 @@ class LevelDataStoreable : Storeable() {
                 add(NbtFloat.of(player.pitch))
             })
             remove("LastDeathLocation")
-            putString("Dimension", "minecraft:${player.world.registryKey.value.path}")
+            putString("Dimension", "minecraft:${player.entityWorld.registryKey.value.path}")
         })
 
         put("DragonFight", NbtCompound()) // not sure

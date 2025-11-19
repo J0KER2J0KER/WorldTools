@@ -20,28 +20,22 @@ object BrowseDownloadsScreen : Screen(Text.translatable("worldtools.gui.browser.
         height - 30
     ) {
 
-
     }
 
     class WorldDownloadEntry : AlwaysSelectedEntryListWidget.Entry<WorldDownloadEntry>() {
         override fun render(
-            context: DrawContext?,
-            index: Int,
-            y: Int,
-            x: Int,
-            entryWidth: Int,
-            entryHeight: Int,
+            context: DrawContext,
             mouseX: Int,
             mouseY: Int,
             hovered: Boolean,
-            tickDelta: Float
+            deltaTicks: Float
         ) {
-            TODO("Not yet implemented")
+            // TODO: implement drawing code
         }
 
         override fun getNarration(): Text {
-            TODO("Not yet implemented")
+            return Text.of("") // placeholder
         }
-
     }
+
 }
