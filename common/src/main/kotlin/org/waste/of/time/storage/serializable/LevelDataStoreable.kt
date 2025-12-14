@@ -2,10 +2,11 @@ package org.waste.of.time.storage.serializable
 
 import net.minecraft.SharedConstants
 import net.minecraft.nbt.*
+import net.minecraft.server.world.ServerWorld
 import net.minecraft.text.MutableText
 import net.minecraft.util.Util
 import net.minecraft.util.WorldSavePath
-import net.minecraft.world.GameRules
+import net.minecraft.world.rule.GameRules
 import net.minecraft.world.level.storage.LevelStorage.Session
 import org.waste.of.time.Utils.toByte
 import org.waste.of.time.WorldTools.DAT_EXTENSION
@@ -127,7 +128,8 @@ class LevelDataStoreable : Storeable() {
         putBoolean("DifficultyLocked", false) // not sure
 
         // GameRules
-        val rules = player.entityWorld?.server?.gameRules?.genGameRules() ?: NbtCompound()
+        val serverWorld = player.entityWorld as? net.minecraft.server.world.ServerWorld
+        val rules = serverWorld?.gameRules?.genGameRules(serverWorld) ?: NbtCompound()
         put("GameRules", rules)
 
         // Minimal Player tag to spawn near captured area
@@ -154,21 +156,35 @@ class LevelDataStoreable : Storeable() {
         // skip wandering trader id
     }
 
-    private fun GameRules.genGameRules() = toNbt().apply {
-        val setting = config.world.gameRules
-        if (!setting.modifyGameRules) return@apply
+    private fun GameRules.genGameRules(world: ServerWorld): NbtCompound {
+        val nbt = NbtCompound()
 
-        putString(GameRules.DO_WARDEN_SPAWNING.name, setting.doWardenSpawning.toString())
-        putString(GameRules.DO_FIRE_TICK.name, setting.doFireTick.toString())
-        putString(GameRules.DO_VINES_SPREAD.name, setting.doVinesSpread.toString())
-        putString(GameRules.DO_MOB_SPAWNING.name, setting.doMobSpawning.toString())
-        putString(GameRules.DO_DAYLIGHT_CYCLE.name, setting.doDaylightCycle.toString())
-        putString(GameRules.KEEP_INVENTORY.name, setting.keepInventory.toString())
-        putString(GameRules.DO_MOB_GRIEFING.name, setting.doMobGriefing.toString())
-        putString(GameRules.DO_TRADER_SPAWNING.name, setting.doTraderSpawning.toString())
-        putString(GameRules.DO_PATROL_SPAWNING.name, setting.doPatrolSpawning.toString())
-        putString(GameRules.DO_WEATHER_CYCLE.name, setting.doWeatherCycle.toString())
+        val featureSet = world.enabledFeatures
+        GameRules.createCodec(featureSet)
+            .encodeStart(NbtOps.INSTANCE, this)
+            .resultOrPartial { error -> println("Failed to encode gamerules: $error") }
+            .ifPresent { encoded ->
+                if (encoded is NbtCompound) {
+                    nbt.copyFrom(encoded)
+                }
+            }
+
+        val setting = config.world.gameRules
+        if (!setting.modifyGameRules) return nbt
+
+        nbt.putString(GameRules.SPAWN_WARDENS.id.toString(), setting.doWardenSpawning.toString())
+        nbt.putString(GameRules.SPREAD_VINES.id.toString(), setting.doVinesSpread.toString())
+        nbt.putString(GameRules.DO_MOB_SPAWNING.id.toString(), setting.doMobSpawning.toString())
+        nbt.putString(GameRules.ADVANCE_TIME.id.toString(), setting.doDaylightCycle.toString())
+        nbt.putString(GameRules.KEEP_INVENTORY.id.toString(), setting.keepInventory.toString())
+        nbt.putString(GameRules.DO_MOB_GRIEFING.id.toString(), setting.doMobGriefing.toString())
+        nbt.putString(GameRules.SPAWN_WANDERING_TRADERS.id.toString(), setting.doTraderSpawning.toString())
+        nbt.putString(GameRules.SPAWN_PATROLS.id.toString(), setting.doPatrolSpawning.toString())
+        nbt.putString(GameRules.ADVANCE_WEATHER.id.toString(), setting.doWeatherCycle.toString())
+
+        return nbt
     }
+
 
     private fun generatorMockNbt() = NbtCompound().apply {
         putByte("bonus_chest", config.world.worldGenerator.bonusChest.toByte())

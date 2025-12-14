@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screen.Screen
 import net.minecraft.client.gui.widget.ButtonWidget
 import net.minecraft.client.gui.widget.GridWidget
 import net.minecraft.client.render.RenderLayer
+import net.minecraft.client.render.RenderLayers
 import net.minecraft.client.render.VertexConsumer
 import net.minecraft.client.render.VertexConsumerProvider
 import net.minecraft.client.util.math.MatrixStack
@@ -111,34 +112,33 @@ object Events {
     }
 
     fun onDebugRenderStart(
-        matrices: MatrixStack,
-        vertexConsumers: VertexConsumerProvider.Immediate,
         cameraX: Double,
         cameraY: Double,
-        cameraZ: Double
+        cameraZ: Double,
+        tickDelta: Float
     ) {
+        // fix for a crash
+        return;
         if (!capturing || !config.render.renderNotYetCachedContainers) return
 
-        val vertexConsumer = vertexConsumers.getBuffer(RenderLayer.getLines()) ?: return
+        val matrices = net.minecraft.client.util.math.MatrixStack()
+        val vertexConsumers = net.minecraft.client.MinecraftClient.getInstance().bufferBuilders.entityVertexConsumers
+        val vertexConsumer = vertexConsumers.getBuffer(RenderLayers.LINES) ?: return
 
-        HotCache.unscannedBlockEntities
-            .forEach { render(it.pos.vec, cameraX, cameraY, cameraZ, matrices, vertexConsumer, Color(config.render.unscannedContainerColor)) }
+        HotCache.unscannedBlockEntities.forEach {
+            render(it.pos.vec, cameraX, cameraY, cameraZ, matrices, vertexConsumer, Color(config.render.unscannedContainerColor))
+        }
 
-        HotCache.loadedBlockEntities
-            .forEach { render(it.value.pos.vec, cameraX, cameraY, cameraZ, matrices, vertexConsumer, Color(config.render.fromCacheLoadedContainerColor)) }
+        HotCache.loadedBlockEntities.forEach {
+            render(it.value.pos.vec, cameraX, cameraY, cameraZ, matrices, vertexConsumer, Color(config.render.fromCacheLoadedContainerColor))
+        }
 
-        HotCache.unscannedEntities
-            .forEach { val x = it.entity.x
-                val y = it.entity.y
-                val z = it.entity.z
-
-                render(
-                    Vec3d(x - 0.5, y, z - 0.5),
-                    cameraX, cameraY, cameraZ,
-                    matrices, vertexConsumer,
-                    Color(config.render.unscannedEntityColor)
-                )
-            }
+        HotCache.unscannedEntities.forEach {
+            val x = it.entity.x
+            val y = it.entity.y
+            val z = it.entity.z
+            render(Vec3d(x - 0.5, y, z - 0.5), cameraX, cameraY, cameraZ, matrices, vertexConsumer, Color(config.render.unscannedEntityColor))
+        }
     }
 
     private val BlockPos.vec get() = Vec3d(x.toDouble(), y.toDouble(), z.toDouble())
